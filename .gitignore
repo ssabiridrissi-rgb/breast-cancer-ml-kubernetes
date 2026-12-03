@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 .venv/
 .vscode/
+
+# Runner GitHub auto-hébergé (identifiants locaux)
+actions-runner/
