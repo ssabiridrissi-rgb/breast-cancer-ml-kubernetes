@@ -124,7 +124,7 @@ Chaque fichier a été écrit avec la méthode **GMA** : **G**énérer le squele
 | # | Fichier | Objets | Ce que l'étape montre |
 |---|---|---|---|
 | 00 | `00-pod-api.yaml` | Pod | Un pod seul est `Running`, mais incapable de prédire, et il ne revient pas si on le supprime |
-| 01 | `01-secrets.yaml` | 2 Secrets | Mots de passe MinIO et clé d'API, seulement encodés en base64 (non versionné) |
+| 01 | `01-secrets.yaml` | 2 Secrets | Mots de passe MinIO et clé d'API, seulement encodés en base64. Non versionné : voir le modèle `01-secrets.example.yaml` |
 | 02 | `02-configmaps.yaml` | 2 ConfigMaps | `ml-config` en variables, `model-config` en **fichier monté** |
 | 03 | `03-minio.yaml` | Deployment + Service | Renommage des clés du Secret, volume `emptyDir`, stratégie `Recreate` |
 | 04 | `04-train-job-v1.yaml` | Job | `backoffLimit`, `restartPolicy: Never`, requests/limits |
@@ -265,7 +265,7 @@ minikube addons enable metrics-server
 # 2. Images
 .\scripts\build-images.ps1
 
-# 3. Secrets (non versionnés)
+# 3. Secrets (non versionnés) : copier k8s-secrets.example.yaml en k8s-secrets.yaml et le remplir, ou :
 kubectl create secret generic minio-secret `
   --from-literal=MINIO_ACCESS_KEY=<utilisateur> `
   --from-literal=MINIO_SECRET_KEY=<mot-de-passe>
@@ -358,7 +358,7 @@ kubectl rollout history deployment/bc-api
 │   ├── api/          FastAPI : modèles, prédictions, cache Redis, /health et /ready
 │   ├── front/        Streamlit
 │   └── trainer/      scikit-learn : entraînement et dépôt dans MinIO
-├── k8s/              00 à 08 (partie A), 09, 11, 12 (partie B) ; 01-secrets.yaml exclu
+├── k8s/              00 à 08 (partie A), 09, 11, 12 (partie B) ; 01-secrets.yaml exclu, modèle fourni
 ├── scripts/
 │   ├── build-images.ps1
 │   └── test-api.ps1
@@ -375,7 +375,5 @@ kubectl rollout history deployment/bc-api
 - 🔐 **Un Secret n'est que du base64.** Il est exclu de Git, mais reste lisible par quiconque a accès au cluster. En production : chiffrement d'etcd, ou Sealed Secrets.
 - ⚖️ **`replicas: 3` dans le fichier, et un HPA à côté.** Chaque `apply` remet 3 pods, avant que le HPA ne corrige. Avec un HPA, on retirerait `replicas` du Deployment.
 - 🏷️ **MinIO en `:latest`**, et un seul nœud : suffisant pour apprendre, pas pour la production.
-
-
 
 <p align="center"><sub>Projet pédagogique, pas un outil médical. · <a href="https://github.com/ssabiridrissi-rgb">ssabiridrissi-rgb</a></sub></p>

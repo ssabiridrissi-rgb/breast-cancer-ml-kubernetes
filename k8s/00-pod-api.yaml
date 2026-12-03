@@ -1,17 +1,16 @@
-﻿apiVersion: v1
+# Étape 1 - Un Pod seul : il tourne, mais personne ne le recrée s'il disparaît.
+# Fichier pédagogique : à supprimer (kubectl delete pod bc-api-pod) avant la suite.
+apiVersion: v1
 kind: Pod
 metadata:
+  name: bc-api-pod
   labels:
     run: bc-api-pod
-  name: bc-api-pod
 spec:
   containers:
-  - image: bc-api:1.0
+  - name: bc-api-pod
+    image: bc-api:1.0
     imagePullPolicy: IfNotPresent
-    name: bc-api-pod
     ports:
     - containerPort: 8000
-    resources: {}
-  dnsPolicy: ClusterFirst
   restartPolicy: Always
-status: {}

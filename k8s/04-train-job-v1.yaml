@@ -1,16 +1,16 @@
-﻿apiVersion: batch/v1
+# Étape 4 - Job d'entraînement v1 (régression logistique / linéaire) -> s3://models/v1/
+apiVersion: batch/v1
 kind: Job
 metadata:
   name: bc-train-v1
 spec:
   backoffLimit: 4
   template:
-    metadata: {}
     spec:
-      restartPolicy: Never
+      restartPolicy: Never   # un Job n'accepte que Never ou OnFailure
       containers:
-      - image: bc-trainer:1.0
-        name: bc-train-v1
+      - name: bc-train-v1
+        image: bc-trainer:1.0
         imagePullPolicy: IfNotPresent
         envFrom:
         - configMapRef:
@@ -29,4 +29,3 @@ spec:
           limits:
             cpu: "1"
             memory: 1Gi
-status: {}

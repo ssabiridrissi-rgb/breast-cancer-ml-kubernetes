@@ -1,3 +1,4 @@
+# Partie B - Job d'entraînement v2 (RandomForest) -> s3://models/v2/
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -5,12 +6,11 @@ metadata:
 spec:
   backoffLimit: 4
   template:
-    metadata: {}
     spec:
-      restartPolicy: Never
+      restartPolicy: Never   # un Job n'accepte que Never ou OnFailure
       containers:
-      - image: bc-trainer:1.0
-        name: bc-train-v2
+      - name: bc-train-v2
+        image: bc-trainer:1.0
         imagePullPolicy: IfNotPresent
         envFrom:
         - configMapRef:

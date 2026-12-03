@@ -1,8 +1,12 @@
-﻿apiVersion: networking.k8s.io/v1
+# Étape 7 - Point d'entrée unique http://bc.local
+#   /api -> bc-api:8000   (le préfixe le plus long l'emporte)
+#   /    -> bc-front:80
+apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: bc-ingress
-  annotations:                                               # ← AJOUT
+  annotations:
+    # Streamlit garde un websocket ouvert : nginx le couperait après 60 s par défaut
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
 spec:
@@ -11,19 +15,17 @@ spec:
   - host: bc.local
     http:
       paths:
-      - backend:
-          service:
-            name: bc-front
-            port:
-              number: 80
-        path: /
+      - path: /api
         pathType: Prefix
-      - backend:
+        backend:
           service:
             name: bc-api
             port:
               number: 8000
-        path: /api
+      - path: /
         pathType: Prefix
-status:
-  loadBalancer: {}
+        backend:
+          service:
+            name: bc-front
+            port:
+              number: 80

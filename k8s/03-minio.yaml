@@ -1,26 +1,27 @@
-﻿apiVersion: apps/v1
+# Étape 3 - MinIO, stockage S3 des modèles (bucket "models").
+apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: minio
   labels:
     app: minio
-  name: minio
 spec:
   replicas: 1
+  strategy:
+    type: Recreate           # jamais deux MinIO en même temps sur les mêmes données
   selector:
     matchLabels:
       app: minio
-  strategy:
-    type: Recreate
   template:
     metadata:
       labels:
         app: minio
     spec:
       containers:
-      - image: cgr.dev/chainguard/minio:latest
-        name: minio
+      - name: minio
+        image: cgr.dev/chainguard/minio:latest
         args: ["server", "/data", "--console-address", ":9001"]
-        env:
+        env:                 # renommage : clé du Secret -> nom attendu par MinIO
         - name: MINIO_ROOT_USER
           valueFrom:
             secretKeyRef:
@@ -32,21 +33,23 @@ spec:
               name: minio-secret
               key: MINIO_SECRET_KEY
         ports:
-        - containerPort: 9000
-        - containerPort: 9001
-        readinessProbe:              # ← B1 : MinIO est-il prêt à servir des fichiers ?
+        - name: s3
+          containerPort: 9000
+        - name: console
+          containerPort: 9001
+        readinessProbe:      # MinIO peut-il servir des fichiers ?
           httpGet:
             path: /minio/health/ready
             port: 9000
           periodSeconds: 5
           failureThreshold: 2
-        livenessProbe:               # ← B1 : MinIO est-il toujours vivant ?
+        livenessProbe:       # MinIO est-il toujours vivant ?
           httpGet:
             path: /minio/health/live
             port: 9000
           periodSeconds: 10
           failureThreshold: 3
-        resources:                   # ← B1
+        resources:
           requests:
             cpu: 100m
             memory: 256Mi
@@ -58,22 +61,22 @@ spec:
           mountPath: /data
       volumes:
       - name: data
-        emptyDir: {}
+        emptyDir: {}         # effacé avec le Pod : un PVC rendrait les modèles persistants
 ---
 apiVersion: v1
 kind: Service
 metadata:
+  name: minio
   labels:
     app: minio
-  name: minio
 spec:
-  ports:
-  - name: "9000"
-    port: 9000
-    targetPort: 9000
-  - name: "9001"
-    port: 9001
-    targetPort: 9001
+  type: ClusterIP
   selector:
     app: minio
-  type: ClusterIP
+  ports:
+  - name: s3
+    port: 9000
+    targetPort: 9000
+  - name: console
+    port: 9001
+    targetPort: 9001

@@ -1,9 +1,10 @@
-﻿apiVersion: apps/v1
+# Étape 7 - Interface Streamlit + Service bc-front (80 -> 8501).
+apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: bc-front
   labels:
     app: bc-front
-  name: bc-front
 spec:
   replicas: 1
   selector:
@@ -15,13 +16,14 @@ spec:
         app: bc-front
     spec:
       containers:
-      - image: bc-front:1.0
-        name: bc-front
+      - name: bc-front
+        image: bc-front:1.0
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 8501
+        - name: http
+          containerPort: 8501
         env:
-        - name: API_URL
+        - name: API_URL      # appel interne par le nom du Service, pas par l'Ingress
           value: "http://bc-api:8000"
         - name: APP_TITLE
           valueFrom:
@@ -33,25 +35,25 @@ spec:
             secretKeyRef:
               name: api-secret
               key: API_KEY
-        startupProbe:                # ← B1 : Streamlit est lent, jusqu'à 24 × 5 s = 120 s
+        startupProbe:        # Streamlit démarre lentement : jusqu'à 24 x 5 s = 120 s
           httpGet:
             path: /_stcore/health
             port: 8501
           periodSeconds: 5
           failureThreshold: 24
-        livenessProbe:               # ← B1
+        livenessProbe:
           httpGet:
             path: /_stcore/health
             port: 8501
           periodSeconds: 10
           failureThreshold: 3
-        readinessProbe:              # ← B1
+        readinessProbe:
           httpGet:
             path: /_stcore/health
             port: 8501
           periodSeconds: 5
           failureThreshold: 2
-        resources:                   # ← B1
+        resources:
           requests:
             cpu: 100m
             memory: 256Mi
@@ -62,15 +64,15 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: bc-front
   labels:
     app: bc-front
-  name: bc-front
 spec:
-  ports:
-  - name: 80-8501
-    port: 80
-    protocol: TCP
-    targetPort: 8501
+  type: ClusterIP
   selector:
     app: bc-front
-  type: ClusterIP
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8501
+    protocol: TCP

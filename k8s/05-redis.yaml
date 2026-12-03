@@ -1,9 +1,10 @@
-﻿apiVersion: apps/v1
+# Étape 5 - Redis (compteurs et cache), exposé par le Service "base".
+apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: redis
   labels:
     app: redis
-  name: redis
 spec:
   replicas: 1
   selector:
@@ -15,21 +16,22 @@ spec:
         app: redis
     spec:
       containers:
-      - image: redis:7-alpine
-        name: redis
+      - name: redis
+        image: redis:7-alpine
         ports:
-        - containerPort: 6379
-        readinessProbe:              # ← B1 : on lance "redis-cli ping" dans le conteneur
+        - name: redis
+          containerPort: 6379
+        readinessProbe:      # exec : "redis-cli ping" dans le conteneur
           exec:
             command: ["redis-cli", "ping"]
           periodSeconds: 5
           failureThreshold: 2
-        livenessProbe:               # ← B1 : le port 6379 accepte-t-il une connexion ?
+        livenessProbe:       # tcpSocket : le port 6379 accepte-t-il une connexion ?
           tcpSocket:
             port: 6379
           periodSeconds: 10
           failureThreshold: 3
-        resources:                   # ← B1
+        resources:
           requests:
             cpu: 50m
             memory: 64Mi
@@ -40,15 +42,15 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: base                 # nom utilisé par l'API (REDIS_HOST dans ml-config)
   labels:
-    app: base
-  name: base
-spec:
-  ports:
-  - name: 6379-6379
-    port: 6379
-    protocol: TCP
-    targetPort: 6379
-  selector:
     app: redis
+spec:
   type: ClusterIP
+  selector:
+    app: redis               # doit correspondre aux labels des Pods Redis
+  ports:
+  - name: redis
+    port: 6379
+    targetPort: 6379
+    protocol: TCP

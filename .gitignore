@@ -1,1 +1,8 @@
-﻿k8s/01-secrets.yaml
+# Secrets réels : jamais dans Git (voir k8s/01-secrets.example.yaml)
+k8s/01-secrets.yaml
+
+# Python / éditeur
+__pycache__/
+*.pyc
+.venv/
+.vscode/

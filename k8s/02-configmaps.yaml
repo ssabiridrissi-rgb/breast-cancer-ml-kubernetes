@@ -1,4 +1,10 @@
-﻿apiVersion: v1
+# Étape 2 - Configuration externalisée.
+# ml-config    : injecté en variables d'environnement (lues au démarrage du conteneur).
+# model-config : monté en fichier dans l'API (relu à chaud, sans redémarrage).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ml-config
 data:
   APP_TITLE: Aide au diagnostic - Breast Cancer
   CACHE_TTL: "60"
@@ -6,15 +12,12 @@ data:
   MINIO_BUCKET: models
   MINIO_ENDPOINT: minio:9000
   REDIS_HOST: base
-  REDIS_PORT: "6379"
-kind: ConfigMap
-metadata:
-  name: ml-config
+  REDIS_PORT: "6379"         # entre guillemets : un ConfigMap ne contient que des chaînes
 ---
 apiVersion: v1
-data:
-  model-config.yaml: |
-    threshold_malin: 0.5
 kind: ConfigMap
 metadata:
   name: model-config
+data:
+  model-config.yaml: |
+    threshold_malin: 0.5

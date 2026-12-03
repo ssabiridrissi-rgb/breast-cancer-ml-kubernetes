@@ -1,19 +1,21 @@
-﻿apiVersion: apps/v1
+# Étape 6 - API de prédiction (FastAPI), version 1 + Service bc-api.
+# Partie B : sondes, ressources, stratégie de mise à jour et change-cause.
+apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: bc-api
   labels:
     app: bc-api
-  name: bc-api
   annotations:
     kubernetes.io/change-cause: "v1 : bc-api:1.0 + modèles v1 (linear)"
 spec:
-  replicas: 3
+  replicas: 3                # le HPA (09-hpa.yaml) ajuste ensuite entre 2 et 6
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1
-      maxUnavailable: 0
+      maxSurge: 1            # un Pod neuf de plus avant d'en retirer un ancien
+      maxUnavailable: 0      # jamais moins de Pods prêts que demandé
   selector:
     matchLabels:
       app: bc-api
@@ -23,37 +25,38 @@ spec:
         app: bc-api
     spec:
       containers:
-      - image: bc-api:1.0
-        name: api
+      - name: api
+        image: bc-api:1.0
         imagePullPolicy: IfNotPresent
         ports:
-        - containerPort: 8000
+        - name: http
+          containerPort: 8000
         envFrom:
         - configMapRef:
             name: ml-config
         - secretRef:
             name: minio-secret
         env:
-        - name: MODEL_VERSION
+        - name: MODEL_VERSION   # dans le template : revient en arrière avec l'image
           value: "v1"
         - name: API_KEY
           valueFrom:
             secretKeyRef:
               name: api-secret
               key: API_KEY
-        startupProbe:
+        startupProbe:        # a fini de démarrer ? (jusqu'à 30 x 2 s = 60 s)
           httpGet:
             path: /health
             port: 8000
           periodSeconds: 2
           failureThreshold: 30
-        livenessProbe:
+        livenessProbe:       # encore vivante ? sinon redémarrage
           httpGet:
             path: /health
             port: 8000
           periodSeconds: 10
           failureThreshold: 3
-        readinessProbe:
+        readinessProbe:      # modèles chargés et Redis joignable ? sinon hors du Service
           httpGet:
             path: /ready
             port: 8000
@@ -68,7 +71,7 @@ spec:
             memory: 512Mi
         volumeMounts:
         - name: model-config
-          mountPath: /etc/model-config
+          mountPath: /etc/model-config   # dossier entier, sans subPath : mis à jour à chaud
           readOnly: true
       volumes:
       - name: model-config
@@ -78,14 +81,14 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: bc-api
   labels:
     app: bc-api
-  name: bc-api
 spec:
-  ports:
-  - name: "8000"
-    port: 8000
-    targetPort: 8000
+  type: ClusterIP
   selector:
     app: bc-api
-  type: ClusterIP
+  ports:
+  - name: http
+    port: 8000
+    targetPort: 8000
